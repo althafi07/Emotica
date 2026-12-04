@@ -46,7 +46,7 @@ Or by hand:
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[standalone]"
-python -m emotica              # production server on 0.0.0.0:5000
+python -m emotica              # production server on 127.0.0.1:5000
 ```
 
 The web interface is built with Next.js. Release zips and the Docker image already include it, and `install` builds it from source. To build it by hand:
@@ -141,7 +141,8 @@ Every setting is an environment variable, listed with defaults in [emotica/confi
 | `EMOTICA_MAX_UPLOAD_MB` | `32` | Request size limit |
 | `EMOTICA_LOG_JSON` / `EMOTICA_LOG_FILE` | off | JSON log lines, rotated log file |
 | `EMOTICA_BACKGROUND_MODEL` | `isnet-anime` / `u2net_human_seg` | rembg model for **Remove background** (drawn / photo) |
-| `EMOTICA_HOST` / `EMOTICA_PORT` | `0.0.0.0` / `5000` | Listen address |
+| `EMOTICA_HOST` / `EMOTICA_PORT` | `127.0.0.1` / `5000` | Listen address. Set `EMOTICA_HOST=0.0.0.0` to reach the app from other machines (the Docker image does) |
+| `EMOTICA_ALLOWED_HOSTS` | unset | Host names the app answers to besides IP addresses and `localhost`, comma separated (`*` for any). Add a LAN name (`my-pc.local`), Docker service name or proxy domain here; other names are refused to block DNS rebinding |
 | `EMOTICA_CORS_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Web pages that may call the API from the browser, such as SillyTavern for the [SillyTavern extension](sillytavern.md). Comma separated, `*` for any page, empty for none |
 
 Generation runs as a queued job on one worker thread, so several clicks or clients never send overlapping requests to the WebUI. Each job keeps its own connection, so switching WebUI doesn't disturb a running job. Every response carries an `X-Request-ID`, which also appears in the log lines.

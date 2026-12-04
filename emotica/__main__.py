@@ -3,7 +3,8 @@ Run the standalone app: python -m emotica
 
 Serves with waitress (a production WSGI server) when it is installed, and with
 Flask's threaded development server otherwise. EMOTICA_HOST and
-EMOTICA_PORT pick the address (default 0.0.0.0:5000).
+EMOTICA_PORT pick the address (default 127.0.0.1:5000; set EMOTICA_HOST=0.0.0.0
+to reach it from other machines).
 """
 
 import os
@@ -21,7 +22,7 @@ def main() -> None:
             "The web interface isn't built and couldn't be downloaded, so the classic interface is served. "
             "Install Node.js and run the install script, or check the internet connection and restart."
         )
-    host = os.environ.get("EMOTICA_HOST", "0.0.0.0")
+    host = os.environ.get("EMOTICA_HOST", "127.0.0.1")
     port = int(os.environ.get("EMOTICA_PORT", "5000"))
     try:
         from waitress import serve

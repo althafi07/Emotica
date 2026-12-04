@@ -110,16 +110,17 @@ def from_image(image: Image.Image) -> CharacterCard | None:
     return None
 
 
-def read_card(source) -> CharacterCard | None:
+def read_card(source, allow_path: bool = False) -> CharacterCard | None:
     """
-    Read a card from a PIL image, PNG/JSON bytes, a base64 string or data URI, or a file path.
+    Read a card from a PIL image, PNG/JSON bytes, a base64 string or data URI, or (with allow_path) a file path.
 
+    File paths are off by default so text from an HTTP request can't make the app read local files.
     Returns None when there's no card, so any picture can be passed in.
     """
     if isinstance(source, Image.Image):
         return from_image(source)
     if isinstance(source, str):
-        if not source.startswith("data:") and len(source) < 4096 and os.path.isfile(source):
+        if allow_path and not source.startswith("data:") and len(source) < 4096 and os.path.isfile(source):
             with open(source, "rb") as handle:
                 source = handle.read(MAX_CARD_BYTES * 4)
         else:

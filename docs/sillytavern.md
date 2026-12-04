@@ -46,7 +46,7 @@ SillyTavern calls the Emotica API from your browser, so Emotica has to allow Sil
 EMOTICA_CORS_ORIGINS="http://localhost:8000,http://192.168.1.20:8000" python -m emotica
 ```
 
-The **Emotica address** in the extension must be reachable from the browser you use SillyTavern in. When you open SillyTavern from your phone, `127.0.0.1` is the phone, so use the Emotica computer's LAN address instead. A SillyTavern page served over `https` can only call Emotica over `https` or on `localhost`/`127.0.0.1`.
+The **Emotica address** in the extension must be reachable from the browser you use SillyTavern in. When you open SillyTavern from your phone, `127.0.0.1` is the phone, so use the Emotica computer's LAN address instead, and start Emotica with `EMOTICA_HOST=0.0.0.0` so it listens on the network (it only listens on this computer by default). A host name such as `my-pc.local` or a tunnel domain also has to be in `EMOTICA_ALLOWED_HOSTS`; IP addresses always work. A SillyTavern page served over `https` can only call Emotica over `https` or on `localhost`/`127.0.0.1`.
 
 ### Live2D puppets
 

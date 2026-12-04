@@ -58,7 +58,8 @@ Open `http://127.0.0.1:5000`. Configuration is environment variables (all in
 | --- | --- |
 | `EMOTICA_BACKEND_URL` (+ `EMOTICA_BACKEND`, default `auto`) | Connect to a WebUI at startup |
 | `EMOTICA_BACKEND_USERNAME` / `_PASSWORD` / `_TOKEN` | WebUIs behind a login or a proxy |
-| `EMOTICA_PORT`, `EMOTICA_HOST` | Listen address (on macOS port 5000 is taken by AirPlay: use another, such as 5055) |
+| `EMOTICA_PORT`, `EMOTICA_HOST` | Listen address, default `127.0.0.1` (on macOS port 5000 is taken by AirPlay: use another, such as 5055); `0.0.0.0` for the network |
+| `EMOTICA_ALLOWED_HOSTS` | Host names other than IPs and `localhost` the app answers to (LAN, Docker or proxy names) |
 | `EMOTICA_OUTPUT_DIR` | Where results go (default `./Output`) |
 | `EMOTICA_CORS_ORIGINS` | Pages allowed to call the API from a browser (SillyTavern's address is in by default) |
 | `CIVITAI_API_KEY` | Expression LoRA and character LoRA downloads (also found in WebUI Civitai extensions) |

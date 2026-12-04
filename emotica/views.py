@@ -1,4 +1,5 @@
 import dataclasses
+import ipaddress
 import os
 import threading
 import time
@@ -202,6 +203,30 @@ def error_response(code: str, message: str, http_status: int, **extra):
     return jsonify(body), http_status
 
 
+def host_allowed(host: str) -> bool:
+    """
+    Whether the Host header names this app: an IP address, localhost or an EMOTICA_ALLOWED_HOSTS name.
+
+    Any other name could be a web page's own domain re-pointed at this machine (DNS rebinding).
+    """
+    if "*" in settings.allowed_hosts:
+        return True
+    name = host.strip().lower()
+    if name.startswith("["):
+        name = name[1:].split("]", 1)[0]
+    elif name.count(":") == 1:
+        name = name.split(":", 1)[0]
+    name = name.rstrip(".")
+    if not name:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        pass
+    return name == "localhost" or name.endswith(".localhost") or name in settings.allowed_hosts
+
+
 # Request logging ------------------------------------------------------------
 @emotica.before_request
 def start_request():
@@ -209,6 +234,9 @@ def start_request():
     g.started = time.monotonic()
     g.log_context = log.contextualize(request_id=g.request_id)
     g.log_context.__enter__()
+    if not host_allowed(request.host):
+        log.warning(f"Refused a request for host {request.host!r}; add it to EMOTICA_ALLOWED_HOSTS if it is this app.")
+        return error_response("host_not_allowed", "Unknown host name. Add it to EMOTICA_ALLOWED_HOSTS to use it.", 403)
 
 
 CORS_HEADERS = "Content-Type, X-Request-ID"
@@ -400,7 +428,7 @@ def upload_file():
     full_image_data["cleaned_data"] = image_parser.generate_cleaned_parameters(filepath)
     full_image_data["uncleaned_data"] = image_parser.generate_uncleaned_params(filepath)
     full_image_data["width"], full_image_data["height"] = image_parser.get_size_from_image_metadata(filepath)
-    card = character_card.read_card(filepath)
+    card = character_card.read_card(filepath, allow_path=True)
     full_image_data["character"] = card.to_dict() if card else None
 
     return jsonify(full_image_data), 200
@@ -754,7 +782,8 @@ def find_character_lora():
     try:
         found = character_lora.search(name, architecture, api_key)
     except OSError as e:
-        return error_response("civitai_unreachable", f"Couldn't reach Civitai: {e}", 502)
+        log.warning(f"Civitai search for a character LoRA failed: {redact_url(str(e))}")
+        return error_response("civitai_unreachable", "Couldn't reach Civitai. Check the internet connection and the Civitai key, then try again.", 502)
     installed_names = backend.lora_stems
     results = []
     for entry in found[:5]:
@@ -816,12 +845,13 @@ def llm_settings_route():
     """The OpenAI compatible endpoint that writes idle motions (url, model; the API key is write-only)."""
     if request.method == "POST":
         data = request.get_json(silent=True) or {}
-        for key in ("url", "model", "api_key"):
-            if key in data:
-                value = (data.get(key) or "").strip()
-                if key == "url" and value and not value.startswith(("http://", "https://")):
-                    raise ValidationError({"url": "must be an http(s) URL"})
-                llm_settings[key] = value
+        update = {key: (data.get(key) or "").strip() for key in ("url", "model", "api_key") if key in data}
+        if update.get("url") and not update["url"].startswith(("http://", "https://")):
+            raise ValidationError({"url": "must be an http(s) URL"})
+        # Like WebUI logins, the key never follows the endpoint to another address.
+        if "url" in update and "api_key" not in update and not same_origin(update["url"], llm_settings["url"]):
+            update["api_key"] = ""
+        llm_settings.update(update)
     return jsonify({"url": llm_settings["url"], "model": llm_settings["model"], "has_api_key": bool(llm_settings["api_key"])})
 
 

@@ -2,6 +2,15 @@
 
 All notable changes to Emotica (called AutoExpress up to 2.2.0) are listed here, newest first.
 
+## Unreleased
+
+### Security
+- **The app listens on 127.0.0.1 by default.** It has no login of its own, so `python -m emotica` no longer opens it to the whole network. Set `EMOTICA_HOST=0.0.0.0` to reach it from other machines (the Docker image already does).
+- **DNS rebinding is blocked.** Requests are only answered for IP addresses, `localhost` and the names in the new `EMOTICA_ALLOWED_HOSTS` setting, so a web page can't point its own domain at this machine and drive the API. Add a LAN, Docker or reverse proxy name there if you use one.
+- **Character cards can't be read from local file paths through the API.** `/character-card`, `/live2d/character-lora`, `/generate` and `/animate` took a file path as the card image and opened it, which let anyone who could reach the API read files that parse as a card. They now only take base64 or data URIs.
+- **The LLM API key no longer follows a new LLM address.** Changing the idle-motion LLM's URL to another host drops the saved key unless a key is sent with it, like WebUI logins.
+- Frontend tooling: `cross-spawn` is pinned to 7.1.2 or later (GHSA-ghv9-86vm-4v8m and two related advisories, pulled in by eslint).
+
 ## 2.3.0 (2026-11-15)
 
 ### Changed

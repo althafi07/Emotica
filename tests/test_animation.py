@@ -47,7 +47,8 @@ def test_reads_cards_from_json_data_uris_and_files(tmp_path):
     assert character_card.read_card(data_uri).name == "Mira"
     path = tmp_path / "mira.png"
     path.write_bytes(card_png({"chara": V2}))
-    assert character_card.read_card(str(path)).name == "Mira"
+    assert character_card.read_card(str(path), allow_path=True).name == "Mira"
+    assert character_card.read_card(str(path)) is None  # request text never opens local files
 
 
 def test_pictures_without_a_card_give_none():

@@ -29,6 +29,7 @@ never to another address typed in the app. Secrets never appear in logs or API r
 | EMOTICA_LOG_JSON | false | One JSON object per log line |
 | EMOTICA_LOG_FILE | | Also log to this file (rotated at 10 MB) |
 | EMOTICA_BACKGROUND_MODEL | isnet-anime / u2net_human_seg | rembg model for "Remove background" (illustration / photo) |
+| EMOTICA_ALLOWED_HOSTS | | Extra host names the app answers to, comma separated (`*` for any). IP addresses and localhost always work; add a LAN, Docker or proxy name here (blocks DNS rebinding) |
 | EMOTICA_CORS_ORIGINS | http://localhost:8000,http://127.0.0.1:8000 | Web pages allowed to call the API from the browser (comma separated, `*` for any, empty for none). The default is SillyTavern's address, for the SillyTavern extension |
 """
 
@@ -103,6 +104,7 @@ class Settings:
     log_json: bool = False
     log_file: str | None = None
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
+    allowed_hosts: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -127,6 +129,7 @@ class Settings:
             log_json=_bool("EMOTICA_LOG_JSON", False),
             log_file=os.environ.get("EMOTICA_LOG_FILE") or None,
             cors_origins=_origins("EMOTICA_CORS_ORIGINS", DEFAULT_CORS_ORIGINS),
+            allowed_hosts=tuple(host.lower() for host in _origins("EMOTICA_ALLOWED_HOSTS", ())),
         )
 
     def credentials_for(self, url: str | None) -> dict:

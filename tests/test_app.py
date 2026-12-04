@@ -552,7 +552,47 @@ def test_character_card_route_and_upload(client, monkeypatch):
     assert client.post("/llm-settings", json={"url": "ftp://x"}).status_code == 400
     saved = client.post("/llm-settings", json={"url": "http://127.0.0.1:11434/v1", "model": "llama3", "api_key": "k"}).get_json()
     assert saved == {"url": "http://127.0.0.1:11434/v1", "model": "llama3", "has_api_key": True}
+    assert client.post("/llm-settings", json={"model": "qwen3"}).get_json()["has_api_key"] is True
+    assert client.post("/llm-settings", json={"url": "http://127.0.0.1:11434/v1/"}).get_json()["has_api_key"] is True
+    moved = client.post("/llm-settings", json={"url": "https://attacker.example/v1"}).get_json()
+    assert moved["has_api_key"] is False and views.llm_settings["api_key"] == ""
     views.llm_settings.update(url="", model="", api_key="")
+
+
+def test_character_cards_are_never_read_from_local_paths(client, tmp_path):
+    path = tmp_path / "card.png"
+    path.write_bytes(card_image())
+    assert client.post("/character-card", json={"image": str(path)}).get_json()["character"] is None
+    lora = client.post("/live2d/character-lora", json={"image": str(path)})
+    assert lora.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "host, allowed",
+    [
+        ("localhost", True),
+        ("localhost:5055", True),
+        ("127.0.0.1:5000", True),
+        ("[::1]:5000", True),
+        ("192.168.1.20:5000", True),
+        ("emotica.localhost", True),
+        ("rebind.attacker.example", False),
+        ("rebind.attacker.example:5000", False),
+    ],
+)
+def test_unknown_host_names_are_refused(client, host, allowed):
+    response = client.get("/health", headers={"Host": host})
+    assert (response.status_code == 200) is allowed
+    if not allowed:
+        assert response.get_json()["error"]["code"] == "host_not_allowed"
+
+
+def test_allowed_hosts_setting(client, monkeypatch):
+    monkeypatch.setattr(views.settings, "allowed_hosts", ("my-pc.local",))
+    assert client.get("/health", headers={"Host": "My-PC.local:5000"}).status_code == 200
+    assert client.get("/health", headers={"Host": "other.local"}).status_code == 403
+    monkeypatch.setattr(views.settings, "allowed_hosts", ("*",))
+    assert client.get("/health", headers={"Host": "other.local"}).status_code == 200
 
 
 def test_animated_instruction_edits_keep_the_mouth_closed(client, monkeypatch):
