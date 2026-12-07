@@ -9,6 +9,8 @@
   <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+">
 </p>
 
+<p align="center"><a href="https://repospin.dev/r/deepratna-awale/emotica"><img src="https://repospin.dev/badge.svg" alt="Try it live"></a></p>
+
 Emotica (formerly AutoExpress) repaints a character's face with 28 different emotions and keeps everything else the same: pose, outfit, background and art style. It's made for expression sprites, such as [SillyTavern](https://github.com/SillyTavern/SillyTavern) character cards and visual novels.
 
 <p align="center">
